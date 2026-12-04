@@ -1,4 +1,5 @@
 'use client';
+import {DateInput} from '@/components/DateInput';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -38,6 +39,8 @@ export default function DashboardPage() {
   const [endDate, setEndDate] = useState('');
   const [datesInitialized, setDatesInitialized] = useState(false);
 
+  const [receipts,setReceipts]=useState<{date:string;count:number;revenue:number}[]>([]);
+  useEffect(()=>{if(!startDate||!endDate||startDate>endDate)return;let active=true;setReceipts([]);api.get("/dashboard/summary",{params:{start:startDate,end:endDate}}).then(({data})=>{if(active)setReceipts(data.receipts.map((r:{date:string;count:number;revenue:number})=>({...r,revenue:r.revenue/100})));}).catch(()=>{if(active)setError("Não foi possível carregar os recebimentos.");});return()=>{active=false};},[startDate,endDate]);
   // Define o período inicial somente no navegador.
   useEffect(() => {
     const hoje = new Date();
@@ -90,7 +93,7 @@ export default function DashboardPage() {
           return false;
         }
 
-        const [day, month, year] = sale.date.split('/');
+        const [day, month, year] = sale.date.split('-');
         const date = `${year}-${month}-${day}`;
 
         return date >= startDate && date <= endDate;
@@ -102,10 +105,7 @@ export default function DashboardPage() {
     (sale) => sale.status === 'pago'
   );
 
-  const revenue = paidSales.reduce(
-    (sum, sale) => sum + sale.total,
-    0
-  );
+  const revenue = receipts.reduce((sum,r)=>sum+r.revenue,0);
 
   const pendingSales = filteredSales.filter(
     (sale) => sale.status === 'pendente pagamento'
@@ -115,9 +115,7 @@ export default function DashboardPage() {
     (sale) => sale.status === 'cancelado'
   ).length;
 
-  const average = paidSales.length
-    ? revenue / paidSales.length
-    : 0;
+  const average = paidSales.length ? paidSales.reduce((sum,s)=>sum+s.total,0)/paidSales.length : 0;
 
   const topProducts = useMemo(() => {
     const quantities = new Map<string, number>();
@@ -139,21 +137,11 @@ export default function DashboardPage() {
       .slice(0, 6);
   }, [filteredSales]);
 
-  // Agrupa o faturamento das vendas pagas por dia no período selecionado.
+  // Agrupa os recebimentos da API por dia no período selecionado.
   const salesHistory = useMemo(() => {
     if (!startDate || !endDate || startDate > endDate) return [];
 
-    const totals = new Map<string, { count: number; revenue: number }>();
-    for (const sale of filteredSales) {
-      if (sale.status !== 'pago') continue;
-      const [day, month, year] = sale.date.split('/');
-      const key = `${year}-${month}-${day}`;
-      const current = totals.get(key) ?? { count: 0, revenue: 0 };
-      totals.set(key, {
-        count: current.count + 1,
-        revenue: current.revenue + sale.total,
-      });
-    }
+    const totals = new Map(receipts.map(({date,count,revenue}) => [date, {count,revenue}]));
 
     const result: { date: string; count: number; revenue: number }[] = [];
     const cursor = new Date(`${startDate}T12:00:00`);
@@ -161,14 +149,14 @@ export default function DashboardPage() {
     if (Number.isNaN(cursor.getTime()) || Number.isNaN(last.getTime())) return [];
 
     // Evita gerar milhares de barras em intervalos excessivamente longos.
-    for (let i = 0; cursor <= last && i < 366; i++) {
+    for (let i = 0; cursor <= last && i < 3660; i++) {
       const date = getLocalDateString(cursor);
       const entry = totals.get(date) ?? { count: 0, revenue: 0 };
       result.push({ date, ...entry });
       cursor.setDate(cursor.getDate() + 1);
     }
     return result;
-  }, [filteredSales, startDate, endDate]);
+  }, [receipts, startDate, endDate]);
 
   const maxDailyRevenue = Math.max(1, ...salesHistory.map(day => day.revenue));
 
@@ -186,7 +174,7 @@ export default function DashboardPage() {
     {
       label: 'Faturamento',
       value: money(revenue),
-      change: 'Vendas pagas no período',
+      change: 'Recebimentos no período',
       icon: DollarSign,
     },
     {
@@ -238,8 +226,8 @@ export default function DashboardPage() {
             <label className="block text-xs text-gray-500 mb-1">
               Data de início
             </label>
-            <input
-              type="date"
+            <DateInput
+              
               value={startDate}
               max={endDate || undefined}
               onChange={(event) => setStartDate(event.target.value)}
@@ -251,8 +239,8 @@ export default function DashboardPage() {
             <label className="block text-xs text-gray-500 mb-1">
               Data de fim
             </label>
-            <input
-              type="date"
+            <DateInput
+              
               value={endDate}
               min={startDate || undefined}
               onChange={(event) => setEndDate(event.target.value)}
@@ -296,9 +284,9 @@ export default function DashboardPage() {
       </div>
 
       <section className="bg-white border border-black/10 rounded-lg p-6 mb-6">
-        <h2 className="font-semibold mb-1">Histórico de vendas no período</h2>
+        <h2 className="font-semibold mb-1">Histórico de recebimentos no período</h2>
         <p className="text-xs text-gray-500 mb-5">
-          Faturamento diário das vendas pagas, de acordo com as datas selecionadas
+          Recebimentos diários de vendas à vista, parcelas e pagamentos parciais, pela data de pagamento
         </p>
         {salesHistory.length ? (
           <div className="overflow-x-auto">
@@ -306,7 +294,7 @@ export default function DashboardPage() {
               className="flex items-end gap-2 h-56 border-b border-gray-200 pb-1"
               style={{ minWidth: `${Math.max(560, salesHistory.length * 30)}px` }}
               role="img"
-              aria-label="Gráfico de faturamento diário das vendas pagas"
+              aria-label="Gráfico de recebimentos diários"
             >
               {salesHistory.map(day => (
                 <div key={day.date} className="flex-1 min-w-5 h-full flex flex-col justify-end items-center group">
@@ -316,10 +304,10 @@ export default function DashboardPage() {
                   <div
                     className="w-full max-w-9 rounded-t bg-blue-300 hover:bg-blue-500 transition-colors"
                     style={{ height: `${day.revenue > 0 ? Math.max(3, (day.revenue / maxDailyRevenue) * 90) : 0}%` }}
-                    title={`${day.date}: ${money(day.revenue)} · ${day.count} venda(s) paga(s)`}
+                    title={`${day.date.split('-').reverse().join('-')}: ${money(day.revenue)} · ${day.count} pagamento(s)`}
                   />
                   <span className="text-[10px] text-gray-500 mt-2 whitespace-nowrap">
-                    {day.date.slice(8, 10)}/{day.date.slice(5, 7)}
+                    {day.date.split('-').reverse().join('-')}
                   </span>
                 </div>
               ))}

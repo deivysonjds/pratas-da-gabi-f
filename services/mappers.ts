@@ -1,3 +1,4 @@
+import {displayDate} from '@/utils/dates';
 import type { Client, Product, Sale, SaleItem } from '@/types';
 
 export type ApiProduct = {
@@ -5,6 +6,7 @@ export type ApiProduct = {
   name: string;
   description?: string | null;
   value: number | string;
+  cost?: number | null;
   stock: number;
   category_id?: number;
   category?: string | { id?: number; name?: string } | null;
@@ -21,6 +23,7 @@ export function mapProduct(raw: ApiProduct): Product {
     name: raw.name,
     description: raw.description || '',
     price: Number(raw.value) / 100,
+    cost: raw.cost == null ? null : Number(raw.cost) / 100,
     stock: Number(raw.stock),
     category,
     imageUrl: raw.image_url || '',
@@ -33,7 +36,7 @@ export function mapClient(raw: Record<string, unknown>): Client {
   let createdLabel = '—';
   if (typeof createdAt === 'string' || typeof createdAt === 'number' || (typeof createdAt === 'object' && createdAt instanceof Date)) {
     const date = new Date(createdAt);
-    if (!Number.isNaN(date.getTime())) createdLabel = date.toLocaleDateString('pt-BR');
+    if (!Number.isNaN(date.getTime())) createdLabel = displayDate(date.toISOString());
   }
   return {
     id: Number(raw.id),
@@ -73,7 +76,7 @@ export function mapSale(raw: Record<string, any>): Sale {
     number: Number(item.number),
     dueDate: String(item.due_date || ''),
     paidAt: String(item.paid_at || ''),
-    dueLabel: item.due_date ? new Date(item.due_date).toLocaleDateString('pt-BR') : `Parcela ${item.number}`,
+    dueLabel: item.due_date ? displayDate(item.due_date) : `Parcela ${item.number}`,
     amount: Number(item.amount || 0) / 100,
     paid: Boolean(item.is_paid),
   }));
@@ -84,7 +87,7 @@ export function mapSale(raw: Record<string, any>): Sale {
     clientName: String(client.name || 'Cliente'),
     items,
     total: raw.total_amount == null ? items.reduce((sum, item) => sum + item.price * item.quantity, 0) : Number(raw.total_amount) / 100,
-    date: date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('pt-BR') : '—',
+    date: date && !Number.isNaN(date.getTime()) ? displayDate(date.toISOString()) : '—',
     status: statusLabel(raw.status),
     paymentMethod: String(raw.paymentMethod || raw.payment_method || ''),
     customer: {

@@ -215,7 +215,7 @@ export default function VitrinePage() {
         },
         items: cart.map(item => ({ productId: item.id, quantity: item.quantity })),
         paymentMethod,
-        installmentCount: paymentMethod === 'Parcelado' ? installmentCount : 1,
+        installmentCount: ['Parcelado','Cartão de Crédito'].includes(paymentMethod) ? installmentCount : 1,
       });
 
       const sale = response.data?.sale;
@@ -345,7 +345,7 @@ export default function VitrinePage() {
             <div key={p.id} className="group shadow-xl p-2 rounded-lg">
               <div className="aspect-square rounded-lg overflow-hidden bg-gray-100 mb-4">
                 <img
-                  src={p.imageUrl}
+                  src={p.imageUrl ? p.imageUrl : "https://vocexdmhhuapwzklceou.supabase.co/storage/v1/object/public/pdg-images/cd553f6c-579e-414d-b241-7aa537c07b8b.jpg"}
                   alt={p.name}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
@@ -587,7 +587,7 @@ export default function VitrinePage() {
                 </div>
               </div>
 
-              {paymentMethod === 'Parcelado' && <div>
+              {['Parcelado','Cartão de Crédito'].includes(paymentMethod) && <div>
                 <label className="block text-sm font-medium mb-1">Quantidade de parcelas</label>
                 <select value={installmentCount} onChange={e => setInstallmentCount(Number(e.target.value))} className="w-full rounded-md border px-3 py-2">
                   {Array.from({length:12},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}x de {new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(cartTotal/n)}</option>)}

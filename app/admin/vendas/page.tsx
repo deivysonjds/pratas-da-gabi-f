@@ -1,5 +1,9 @@
 
 'use client';
+import {DateInput} from '@/components/DateInput';
+import {DateEdit} from '@/components/DateEdit';
+import {displayDate,today} from '@/utils/dates';
+import {maskMoney,cents} from '@/utils/money';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
@@ -37,6 +41,7 @@ type Installment = {
   id: number;
   number: number;
   dueDate: string;
+  paidAt: string;
   amount: number;
   status: string;
 };
@@ -66,6 +71,7 @@ function normalizeInstallment(item: any, index: number): Installment {
       item.installment_number ??
       index + 1
     ),
+    paidAt: String(item.paid_at || ""),
     dueDate:
       item.dueDate ??
       item.due_date ??
@@ -149,7 +155,7 @@ export default function VendasPage() {
         clientResponse,
         saleResponse,
       ] = await Promise.all([
-        api.get('/products?limit=100'),
+        api.get('/admin/products?limit=100'),
         api.get('/clients?limit=100'),
         api.get('/sales?limit=100'),
       ]);
@@ -340,7 +346,7 @@ export default function VendasPage() {
         ''
       );
 
-      if (isInstallmentPayment(method)) {
+      if (isInstallmentPayment(method) || data.installments?.length) {
         const rawInstallments =
           data.installments ??
           data.Installments ??
@@ -366,6 +372,14 @@ export default function VendasPage() {
     }
   }
 
+  async function editDate(path: string, field: string, value: string) {
+    if (value === null || !selectedSale) return;
+    try { await api.patch(path, { [field]: value ? (field === 'due_date' ? value : value + 'T12:00:00-03:00') : null }); await openSaleDetails(selectedSale); } catch (e) { setDetailError(getErrorMessage(e,'Erro ao editar data.')); }
+  }
+  async function partialPayment(id: number,value:string,date:string) {
+    if (!selectedSale) return;
+    try { await api.post(`/installments/${id}/partial`, {amount:cents(value), paid_at:date}); await openSaleDetails(selectedSale); } catch(e) {setDetailError(getErrorMessage(e,'Erro ao registrar pagamento.'));}
+  }
   async function saveSaleStatus() {
     if (!selectedSale) return;
 
@@ -700,14 +714,14 @@ export default function VendasPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-          <label className="text-xs">Início<input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} className="block w-full border rounded p-2" /></label>
-          <label className="text-xs">Fim<input type="date" value={endDate} onChange={e=>setEndDate(e.target.value)} className="block w-full border rounded p-2" /></label>
+          <label className="text-xs">Início<DateInput  value={startDate} onChange={e=>setStartDate(e.target.value)} className="block w-full border rounded p-2" /></label>
+          <label className="text-xs">Fim<DateInput  value={endDate} onChange={e=>setEndDate(e.target.value)} className="block w-full border rounded p-2" /></label>
           <label className="text-xs">Cliente<input value={nameFilter} onChange={e=>setNameFilter(e.target.value)} placeholder="Nome" className="block w-full border rounded p-2" /></label>
           <label className="text-xs">Contato<input value={contactFilter} onChange={e=>setContactFilter(e.target.value)} placeholder="Telefone" className="block w-full border rounded p-2" /></label>
           <label className="text-xs">Status<select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className="block w-full border rounded p-2"><option value="">Todos</option><option value="PENDING">Pendente</option><option value="PAID">Pago</option><option value="CANCELED">Cancelado</option></select></label>
         </div>
         <div className="flex gap-2 mb-4"><button onClick={()=>setView('sales')} className={`px-4 py-2 rounded border ${view==='sales'?'bg-blue-200':''}`}>Vendas</button><button onClick={()=>setView('installments')} className={`px-4 py-2 rounded border ${view==='installments'?'bg-blue-200':''}`}>Parcelas</button></div>
-        {view === 'installments' ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="py-3">Venda</th><th>Cliente</th><th>Parcela</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Detalhes</th></tr></thead><tbody>{periodInstallments.map(({sale,installment})=><tr key={`${sale.id}-${installment.number}`} className="border-t"><td className="py-3">#{sale.id}</td><td>{sale.clientName}</td><td>{installment.number}</td><td>{money(installment.amount)}</td><td>{installment.dueDate || '—'}</td><td>{installment.paid?'Pago':'Pendente'}</td><td><button onClick={()=>void openSaleDetails(sale)} className="text-blue-600">Ver</button></td></tr>)}{!periodInstallments.length && <tr><td colSpan={7} className="py-5 text-center">Nenhuma parcela no período.</td></tr>}</tbody></table></div> : <div className="overflow-x-auto">
+        {view === 'installments' ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="py-3">Venda</th><th>Cliente</th><th>Parcela</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Detalhes</th></tr></thead><tbody>{periodInstallments.map(({sale,installment})=><tr key={`${sale.id}-${installment.number}`} className="border-t"><td className="py-3">#{sale.id}</td><td>{sale.clientName}</td><td>{installment.number}</td><td>{money(installment.amount)}</td><td>{displayDate(installment.dueDate)}</td><td>{installment.paid?'Pago':'Pendente'}</td><td><button onClick={()=>void openSaleDetails(sale)} className="text-blue-600">Ver</button></td></tr>)}{!periodInstallments.length && <tr><td colSpan={7} className="py-5 text-center">Nenhuma parcela no período.</td></tr>}</tbody></table></div> : <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] text-left text-sm">
             <thead className="border-b font-medium text-gray-500">
               <tr>
@@ -951,6 +965,10 @@ export default function VendasPage() {
                   </section>
 
                   <section className="rounded-lg border p-4">
+                    <h3 className="font-semibold mb-2">Datas da venda</h3>
+                    {([['created_at','Compra',selectedSale.createdAt],['due_date','Vencimento',selectedSale.dueDate],['paid_at','Pagamento',selectedSale.paidAt],['canceled_at','Cancelamento',selectedSale.canceledAt]] as const).map(([field,label,value]) => <DateEdit key={field} label={label} value={value} onSave={v=>editDate(`/sales/${selectedSale.id}/dates`,field,v)}/>)}
+                  </section>
+                  <section className="rounded-lg border p-4">
                     <h3 className="mb-3 flex items-center gap-2 font-semibold">
                       <CreditCard size={18} />
                       Status do pagamento
@@ -997,7 +1015,7 @@ export default function VendasPage() {
                     </div>
                   </section>
 
-                  {isInstallmentPayment(selectedSale.paymentMethod) && (
+                  {(isInstallmentPayment(selectedSale.paymentMethod) || installments.length > 0) && (
                     <section>
                       <div className="mb-3 flex items-center justify-between">
                         <h3 className="flex items-center gap-2 font-semibold">
@@ -1028,7 +1046,7 @@ export default function VendasPage() {
                                     </p>
                                     <p className="mt-1 text-xs text-gray-500">
                                       Vencimento:{' '}
-                                      {installment.dueDate || 'Não informado'}
+                                      {displayDate(installment.dueDate)}
                                     </p>
                                     <p className="mt-1 text-xs text-gray-500">
                                       Status atual:{' '}
@@ -1041,6 +1059,11 @@ export default function VendasPage() {
                                   </p>
                                 </div>
 
+                                <div className="flex flex-col gap-3 mb-3 text-sm">
+<DateEdit label="Vencimento" value={installment.dueDate} onSave={v=>editDate(`/installments/${installment.id}/dates`,'due_date',v)}/>
+<DateEdit label="Pagamento" value={installment.paidAt} onSave={v=>editDate(`/installments/${installment.id}/dates`,'paid_at',v)}/>
+{installment.status !== 'PAID' && selectedSale.status !== 'cancelado' && <PartialEdit onSave={(v,d)=>partialPayment(installment.id,v,d)}/>}
+</div>
                                 <div className="flex flex-col gap-2 sm:flex-row">
                                   <select
                                     value={currentStatus}
@@ -1120,3 +1143,5 @@ export default function VendasPage() {
     </div>
   );
 }
+
+function PartialEdit({onSave}:{onSave:(value:string,date:string)=>Promise<void>}){const [open,setOpen]=useState(false),[value,setValue]=useState(maskMoney('0')),[date,setDate]=useState(''),[busy,setBusy]=useState(false);return <div><button type="button" className="text-blue-700" onClick={()=>{setDate(today());setOpen(!open)}}>Pagamento parcial — Editar</button>{open&&<div className="flex flex-col gap-2"><label>Valor recebido<input className="border rounded p-2 block" inputMode="numeric" value={value} onChange={e=>setValue(maskMoney(e.target.value))}/></label><label>Data do pagamento<DateInput className="border rounded p-2 block"  value={date} onChange={e=>setDate(e.target.value)}/></label><button type="button" disabled={busy||!date||!cents(value)} onClick={async()=>{setBusy(true);try{await onSave(value,date);setOpen(false)}finally{setBusy(false)}}}>Salvar pagamento parcial</button></div>}</div>}

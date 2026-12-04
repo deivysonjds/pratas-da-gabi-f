@@ -12,6 +12,7 @@ const menuItems = [
   { name: 'Visão geral', path: '/admin/', icon: LayoutDashboard },
   { name: 'Clientes', path: '/admin/clientes', icon: Users },
   { name: 'Produtos', path: '/admin/produtos', icon: Package },
+  { name: 'Compras e lucros', path: '/admin/compras', icon: Package },
   { name: 'Vendas', path: '/admin/vendas', icon: ShoppingCart },
 ];
 

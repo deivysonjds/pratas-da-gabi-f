@@ -19,7 +19,7 @@ export default function ProdutosPage() {
   const loadProducts = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      const response = await api.get('/products?limit=100');
+      const response = await api.get('/admin/products?limit=100');
       setProducts(unwrapList(response.data).map(mapProduct));
     } catch (err) {
       setError(axios.isAxiosError(err) ? err.response?.data?.message || 'Não foi possível carregar os produtos.' : 'Não foi possível carregar os produtos.');
