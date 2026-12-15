@@ -297,7 +297,7 @@ export default function VitrinePage() {
       </header>
 
       {/* Hero */}
-      <section className="bg-[#A4CBEC]">
+      <section className="bg-blue-100">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 items-center p-6 md:p-12">
           <div>
             {/* <p className="text-xs font-semibold tracking-wider text-gray-500 mb-3">NOVIDADES</p> */}
