@@ -1,12 +1,12 @@
 'use client';
-import { Search, ShoppingBag, ArrowUpRight, X, Plus, Minus, Trash2 } from 'lucide-react';
+import { ShoppingBag, ArrowUpRight, X, Plus, Minus, Trash2 } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { Product } from '@/types';
 import { api } from '@/services/api';
 import { mapProduct, unwrapList } from '@/services/mappers';
 
-const WHATSAPP_NUMBER = '5581988993441'; // Substitua pelo número real
+const WHATSAPP_NUMBER = '558198263036'; // Substitua pelo número real
 const CART_STORAGE_KEY = 'elo_cart';
 
 type CartItem = {
@@ -32,9 +32,9 @@ const maskPhone = (value: string) => {
 };
 
 // Validações
-const isValidEmail = (email: string) => {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-};
+// const isValidEmail = (email: string) => {
+//   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+// };
 
 const isValidPhone = (phone: string) => {
   return phone.replace(/\D/g, '').length >= 10;
@@ -209,9 +209,9 @@ export default function VitrinePage() {
     if (!customer.name.trim() || customer.name.trim().length < 3) {
       newErrors.name = 'Informe seu nome completo';
     }
-    if (!isValidEmail(customer.email)) {
-      newErrors.email = 'E-mail inválido';
-    }
+    // if (!isValidEmail(customer.email)) {
+    //   newErrors.email = 'E-mail inválido';
+    // }
     if (!isValidPhone(customer.phone)) {
       newErrors.phone = 'Telefone inválido';
     }
@@ -560,7 +560,7 @@ export default function VitrinePage() {
                 )}
               </div>
               {/* Email */}
-              <div>
+              {/* <div>
                 <label className="text-sm font-medium block mb-1">E-mail *</label>
                 <input
                   type="email"
@@ -574,7 +574,7 @@ export default function VitrinePage() {
                 {errors.email && (
                   <p className="text-xs text-red-500 mt-1">{errors.email}</p>
                 )}
-              </div>
+              </div> */}
 
               {/* Telefone */}
               <div>
