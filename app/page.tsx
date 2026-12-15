@@ -55,6 +55,7 @@ export default function VitrinePage() {
   const [selectedQty, setSelectedQty] = useState<Record<string, number>>({});
   const [isHydrated, setIsHydrated] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [currentHeroIndex, setCurrentHeroIndex] = useState(0);
 
   const [customer, setCustomer] = useState<CustomerData>({
     name: '',
@@ -70,6 +71,26 @@ export default function VitrinePage() {
       .finally(() => { if (active) setProductsLoading(false); });
     return () => { active = false; };
   }, []);
+
+  const heroProducts = useMemo(() => {
+  return products.filter(
+    product => product.imageUrl?.trim()
+  );
+}, [products]);
+
+  useEffect(() => {
+    setCurrentHeroIndex(0);
+
+    if (heroProducts.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCurrentHeroIndex(previousIndex =>
+        (previousIndex + 1) % heroProducts.length
+      );
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [heroProducts]);
 
   // Carrega o carrinho do localStorage ao montar
   useEffect(() => {
@@ -231,7 +252,7 @@ export default function VitrinePage() {
         `*Cliente:*\nNome: ${customer.name}\nE-mail: ${customer.email}\nContato: ${customer.phone}\n\n` +
         `*Itens:*\n${itemsText}\n\n` +
         `*Total:* R$ ${serverTotal.toFixed(2).replace('.', ',')}\n` +
-        `*Forma de pagamento:* ${paymentMethod}`;
+        `*Forma de pagamento:* ${paymentMethod} em `+ ['Parcelado','Cartão de Crédito'].includes(paymentMethod) ? `${installmentCount}x` : '';
       const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
       if (whatsappWindow) whatsappWindow.location.href = whatsappUrl;
       else window.location.href = whatsappUrl;
@@ -258,12 +279,11 @@ export default function VitrinePage() {
       <header className="border-b border-black/10 sticky top-0 bg-white z-30">
         <div className="max-w-7xl mx-auto flex items-center justify-between p-4 md:p-6">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 font-bold">P</div>
-            <span className="font-bold text-xl">Pratas da Gabi</span>
+            <img src="/logo_c.png" alt="Logo Pratas da Gabi" className="transition-transform duration-300 ease-in-out hover:scale-105 h-12 rounded-lg flex items-center justify-center text-blue-600 font-bold"/>
           </div>
           <button
             onClick={() => setIsCartOpen(true)}
-            className="relative p-2 hover:bg-gray-100 rounded-md transition-colors"
+            className="relative transition-transform duration-300 ease-in-out hover:scale-105 hover:cursor-pointer p-2 hover:bg-gray-100 rounded-md transition-colors"
             aria-label="Abrir carrinho"
           >
             <ShoppingBag size={22} />
@@ -277,27 +297,48 @@ export default function VitrinePage() {
       </header>
 
       {/* Hero */}
-      <section className="bg-blue-50">
+      <section className="bg-[#A4CBEC]">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8 items-center p-6 md:p-12">
           <div>
-            <p className="text-xs font-semibold tracking-wider text-gray-500 mb-3">NOVIDADES</p>
+            {/* <p className="text-xs font-semibold tracking-wider text-gray-500 mb-3">NOVIDADES</p> */}
             <h1 className="text-3xl md:text-5xl font-bold leading-tight mb-4">
-              Bijuterias para brilhar no seu dia a dia.
+              Mais que acessórios, um toque de identidade.
             </h1>
             <p className="text-gray-600 mb-4 max-w-md">
-              Brincos, colares, pulseiras e anéis com design contemporâneo e acabamento dourado.
+              Pequenos detalhes, grandes expressões de estilo
             </p>
-            <p className="text-xs text-gray-500 flex items-center gap-2">
+            {/* <p className="text-xs text-gray-500 flex items-center gap-2">
               ✦ Detalhes que transformam qualquer look com acabamento dourado.
-            </p>
+            </p> */}
           </div>
-          <div className="aspect-[4/3] rounded-xl overflow-hidden">
-            <img
-              src="https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=800"
-              alt="Coleção"
-              className="w-full h-full object-cover"
-            />
-          </div>
+      
+      <div className="relative aspect-[4/3] transition-transform duration-300 ease-in-out hover:scale-105 rounded-xl shadow-md shadow-black/50 overflow-hidden bg-blue-100">
+      {heroProducts.length > 0 ? (
+        heroProducts.map((product, index) => (
+          <img
+            key={product.id}
+            src={product.imageUrl}
+            alt={product.name}
+            aria-hidden={index !== currentHeroIndex}
+            className={`absolute inset-0 w-full h-full object-cover
+              transition-opacity duration-700 ease-in-out
+              ${
+                index === currentHeroIndex
+                  ? 'opacity-100'
+                  : 'opacity-0'
+              }`}
+          />
+        ))
+      ) : (
+        <div className="w-full h-full flex items-center justify-center">
+          <img
+            src="/logo_c.png"
+            alt="Pratas da Gabi"
+            className="w-1/2 h-auto object-contain"
+          />
+        </div>
+      )}
+        </div>
         </div>
       </section>
 
@@ -310,16 +351,7 @@ export default function VitrinePage() {
               {productsLoading ? 'Carregando catálogo...' : `${filtered.length} produtos disponíveis para você`}
             </p>
           </div>
-          <div className="relative w-full md:w-64">
-            <input
-              placeholder="Buscar bijuteria"
-              className="w-full border border-black/10 rounded-md pl-3 pr-9 py-2 text-sm"
-            />
-            <Search
-              size={16}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-          </div>
+          
         </div>
 
         <div className="flex gap-2 mb-8 overflow-x-auto">
@@ -327,7 +359,7 @@ export default function VitrinePage() {
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+              className={`px-4 transition-transform duration-300 ease-in-out hover:scale-105 hover:cursor-pointer py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
                 activeCategory === cat
                   ? 'bg-blue-200 text-blue-900'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -360,7 +392,7 @@ export default function VitrinePage() {
                 <div className="flex items-center border border-black/10 rounded-md">
                   <button
                     onClick={() => changeQty(p.id, -1)}
-                    className={'p-1.5 hover:bg-gray-100 disabled:opacity-40'}
+                    className={'p-1.5 hover:cursor-pointer hover:bg-gray-100 disabled:opacity-40'}
                     disabled={getQty(p.id) <= 1}
                     aria-label="Diminuir quantidade"
                   >
@@ -371,7 +403,7 @@ export default function VitrinePage() {
                   </span>
                   <button
                     onClick={() => changeQty(p.id, 1)}
-                    className="cursor-pointer p-1.5 hover:bg-gray-100"
+                    className="hover:cursor-pointer p-1.5 hover:bg-gray-100"
                     aria-label="Aumentar quantidade"
                   >
                     <Plus size={14} />
@@ -419,7 +451,7 @@ export default function VitrinePage() {
           </h2>
           <button
             onClick={() => setIsCartOpen(false)}
-            className="p-1 hover:bg-gray-100 rounded-md"
+            className="p-1 hover:bg-gray-100 hover:cursor-pointer rounded-md"
           >
             <X size={20} />
           </button>
@@ -443,20 +475,20 @@ export default function VitrinePage() {
                     <div className="flex items-center gap-2 mt-2">
                       <button
                         onClick={() => updateQuantity(item.id, -1)}
-                        className="p-1 border border-black/10 rounded hover:bg-gray-50"
+                        className="p-1 hover:cursor-pointer border border-black/10 rounded hover:bg-gray-50"
                       >
                         <Minus size={14} />
                       </button>
                       <span className="text-sm w-6 text-center">{item.quantity}</span>
                       <button
                         onClick={() => updateQuantity(item.id, 1)}
-                        className="p-1 border border-black/10 rounded hover:bg-gray-50"
+                        className="p-1 hover:cursor-pointer border border-black/10 rounded hover:bg-gray-50"
                       >
                         <Plus size={14} />
                       </button>
                       <button
                         onClick={() => removeItem(item.id)}
-                        className="ml-auto p-1 text-red-500 hover:bg-red-50 rounded"
+                        className="ml-auto hover:cursor-pointer p-1 text-red-500 hover:bg-red-50 rounded"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -482,13 +514,13 @@ export default function VitrinePage() {
                 setIsCartOpen(false);
                 setIsCheckoutOpen(true);
               }}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-md font-medium"
+              className="w-full hover:cursor-pointer bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-md font-medium"
             >
               Finalizar compra
             </button>
             <button
               onClick={clearCart}
-              className="w-full text-xs text-gray-500 hover:text-red-500 transition-colors"
+              className="w-full hover:cursor-pointer text-xs text-gray-500 hover:text-red-500 transition-colors"
             >
               Limpar carrinho
             </button>
@@ -574,7 +606,7 @@ export default function VitrinePage() {
                       <button
                         key={method}
                         onClick={() => setPaymentMethod(method)}
-                        className={`border border-black/10 rounded-md py-2 px-3 text-sm transition-colors ${
+                        className={`border hover:cursor-pointer border-black/10 rounded-md py-2 px-3 text-sm transition-colors ${
                           paymentMethod === method
                             ? 'bg-blue-100 border-blue-400/10 text-blue-900 font-medium'
                             : 'hover:bg-gray-50'
@@ -589,7 +621,7 @@ export default function VitrinePage() {
 
               {['Parcelado','Cartão de Crédito'].includes(paymentMethod) && <div>
                 <label className="block text-sm font-medium mb-1">Quantidade de parcelas</label>
-                <select value={installmentCount} onChange={e => setInstallmentCount(Number(e.target.value))} className="w-full rounded-md border px-3 py-2">
+                <select value={installmentCount} onChange={e => setInstallmentCount(Number(e.target.value))} className="w-full hover:cursor-pointer rounded-md border px-3 py-2">
                   {Array.from({length:12},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}x de {new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(cartTotal/n)}</option>)}
                 </select>
               </div>}
@@ -608,7 +640,7 @@ export default function VitrinePage() {
               <button
                 onClick={finalizeOrder}
                 disabled={submittingOrder}
-                className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white py-3 rounded-md font-medium"
+                className="w-full hover:cursor-pointer bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white py-3 rounded-md font-medium"
               >
                 {submittingOrder ? 'Registrando pedido...' : 'Finalizar e enviar no WhatsApp'}
               </button>

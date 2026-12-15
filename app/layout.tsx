@@ -15,6 +15,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Pratas da Gabi",
   description: "Vitrine e gestão de vendas da Pratas da Gabi.",
+  icons: {
+    icon: '/logo.png',
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
