@@ -18,7 +18,6 @@ type CartItem = {
 
 type CustomerData = {
   name: string;
-  email: string;
   phone: string;
 };
 
@@ -32,10 +31,6 @@ const maskPhone = (value: string) => {
 };
 
 // Validações
-// const isValidEmail = (email: string) => {
-//   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-// };
-
 const isValidPhone = (phone: string) => {
   return phone.replace(/\D/g, '').length >= 10;
 };
@@ -59,7 +54,6 @@ export default function VitrinePage() {
 
   const [customer, setCustomer] = useState<CustomerData>({
     name: '',
-    email: '',
     phone: '',
   });
 
@@ -193,11 +187,6 @@ export default function VitrinePage() {
   };
 
 
-  const handleEmailChange = (value: string) => {
-    setCustomer((prev) => ({ ...prev, email: value }));
-    if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
-  };
-
   const handlePhoneChange = (value: string) => {
     setCustomer((prev) => ({ ...prev, phone: maskPhone(value) }));
     if (errors.phone) setErrors((prev) => ({ ...prev, phone: '' }));
@@ -209,9 +198,6 @@ export default function VitrinePage() {
     if (!customer.name.trim() || customer.name.trim().length < 3) {
       newErrors.name = 'Informe seu nome completo';
     }
-    // if (!isValidEmail(customer.email)) {
-    //   newErrors.email = 'E-mail inválido';
-    // }
     if (!isValidPhone(customer.phone)) {
       newErrors.phone = 'Telefone inválido';
     }
@@ -231,7 +217,6 @@ export default function VitrinePage() {
       const response = await api.post('/sales', {
         customer: {
           name: customer.name.trim(),
-          email: customer.email.trim().toLowerCase(),
           phone: customer.phone,
         },
         items: cart.map(item => ({ productId: item.id, quantity: item.quantity })),
@@ -249,10 +234,10 @@ export default function VitrinePage() {
       const serverTotal = response.data?.total == null ? cartTotal : Number(response.data.total) / 100;
       const message =
         `*Novo pedido ${orderId}*\n\n` +
-        `*Cliente:*\nNome: ${customer.name}\nE-mail: ${customer.email}\nContato: ${customer.phone}\n\n` +
+        `*Cliente:*\nNome: ${customer.name}\nContato: ${customer.phone}\n\n` +
         `*Itens:*\n${itemsText}\n\n` +
         `*Total:* R$ ${serverTotal.toFixed(2).replace('.', ',')}\n` +
-        `*Forma de pagamento:* ${paymentMethod} em `+ ['Parcelado','Cartão de Crédito'].includes(paymentMethod) ? `${installmentCount}x` : '';
+        `*Forma de pagamento:* ${paymentMethod}${['Parcelado', 'Cartão de Crédito'].includes(paymentMethod) ? ` em ${installmentCount}x` : ''}`;
       const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
       if (whatsappWindow) whatsappWindow.location.href = whatsappUrl;
       else window.location.href = whatsappUrl;
@@ -260,7 +245,7 @@ export default function VitrinePage() {
       clearCart();
       setIsCheckoutOpen(false);
       setIsCartOpen(false);
-      setCustomer({ name: '', email: '', phone: '' });
+      setCustomer({ name: '', phone: '' });
       setPaymentMethod('Pix');
       setErrors({});
     } catch (err) {
@@ -559,23 +544,6 @@ export default function VitrinePage() {
                   <p className="text-xs text-red-500 mt-1">{errors.name}</p>
                 )}
               </div>
-              {/* Email */}
-              {/* <div>
-                <label className="text-sm font-medium block mb-1">E-mail *</label>
-                <input
-                  type="email"
-                  value={customer.email}
-                  onChange={(e) => handleEmailChange(e.target.value)}
-                  placeholder="seu@email.com"
-                  className={`w-full border border-black/10 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 ${
-                    errors.email ? 'border-red-400/10' : ''
-                  }`}
-                />
-                {errors.email && (
-                  <p className="text-xs text-red-500 mt-1">{errors.email}</p>
-                )}
-              </div> */}
-
               {/* Telefone */}
               <div>
                 <label className="text-sm font-medium block mb-1">

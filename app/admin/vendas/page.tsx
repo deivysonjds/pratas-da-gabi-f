@@ -870,13 +870,6 @@ export default function VendasPage() {
                       </div>
 
                       <div>
-                        <p className="text-xs text-gray-500">E-mail</p>
-                        <p className="break-words font-medium">
-                          {selectedSale.customer?.email || 'Não informado'}
-                        </p>
-                      </div>
-
-                      <div>
                         <p className="text-xs text-gray-500">Contato</p>
                         <p className="font-medium">
                           {selectedSale.customer?.phone || 'Não informado'}

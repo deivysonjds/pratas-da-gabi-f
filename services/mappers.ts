@@ -41,7 +41,6 @@ export function mapClient(raw: Record<string, unknown>): Client {
   return {
     id: Number(raw.id),
     name: String(raw.name || ''),
-    email: String(raw.email || ''),
     contact: String(raw.contact || ''),
     createdAt: createdLabel,
   };
@@ -91,7 +90,6 @@ export function mapSale(raw: Record<string, any>): Sale {
     status: statusLabel(raw.status),
     paymentMethod: String(raw.paymentMethod || raw.payment_method || ''),
     customer: {
-      email: String(client.email || ''),
       phone: String(client.contact || ''),
     },
     installments,

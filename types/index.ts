@@ -14,7 +14,6 @@ export interface Product {
 export interface Client {
   id: number;
   name: string;
-  email: string;
   contact?: string;
   createdAt: string;
 }
@@ -36,7 +35,6 @@ export interface Sale {
   status: 'pago' | 'pendente pagamento' | 'cancelado';
   paymentMethod?: string;
   customer?: {
-    email?: string;
     phone?: string;
   };
   installments?: Installment[];
